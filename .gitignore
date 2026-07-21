@@ -1,0 +1,19 @@
+# C#
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+.vs/
+*.user
+*.suo
+
+# Node
+node_modules/
+.next/
+out/
+build/
+dist/
+.env*
+!.env.example
+
+# macOS
+.DS_Store

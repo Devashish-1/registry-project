@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Registry.API</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Registry.Core\Registry.Core.csproj" />
+    <ProjectReference Include="..\Registry.Database\Registry.Database.csproj" />
+    <ProjectReference Include="..\Registry.CaseManager\Registry.CaseManager.csproj" />
+    <ProjectReference Include="..\Registry.Search\Registry.Search.csproj" />
+    <ProjectReference Include="..\Registry.Timeline\Registry.Timeline.csproj" />
+    <ProjectReference Include="..\Registry.IOC\Registry.IOC.csproj" />
+    <ProjectReference Include="..\Registry.Analysis\Registry.Analysis.csproj" />
+    <ProjectReference Include="..\Registry.Reporting\Registry.Reporting.csproj" />
+  </ItemGroup>
+
+</Project>

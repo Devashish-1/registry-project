@@ -1,0 +1,432 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Registry.UI"
+        xmlns:models="clr-namespace:Registry.Core.Models;assembly=Registry.Core"
+        mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+        x:Class="Registry.UI.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="Registry Intelligence Platform (RIP)"
+        RequestedThemeVariant="Dark"
+        Background="#18181A"
+        DragDrop.AllowDrop="True">
+
+    <Grid RowDefinitions="Auto, *">
+        <!-- Top Title/Status Bar -->
+        <Border Grid.Row="0" Background="#202024" BorderBrush="#2D2D37" BorderThickness="0,0,0,1" Padding="12,8">
+            <Grid ColumnDefinitions="Auto, *, Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="15">
+                    <TextBlock Text="RIP // Registry Intelligence Platform" FontSize="16" FontWeight="SemiBold" Foreground="#3B82F6" VerticalAlignment="Center"/>
+                    <Border Background="#1E293B" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                        <TextBlock Text="OFFLINE FORENSICS" FontSize="10" FontWeight="Bold" Foreground="#94A3B8"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentCase.Name, StringFormat='Case: {0}'}" Foreground="#E2E8F0" FontSize="12" FontWeight="Medium"/>
+                    <TextBlock Text="{Binding CurrentCase.Investigator, StringFormat='Investigator: {0}'}" Foreground="#94A3B8" FontSize="12"/>
+                    <Button Content="Export Case Reports" Command="{Binding ExportReportCommand}" Background="#2563EB" Foreground="White" FontSize="11" Padding="10,4" CornerRadius="4"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Workspace Grid -->
+        <Grid Grid.Row="1" ColumnDefinitions="350, 5, *">
+            
+            <!-- Left Sidebar (Case Management & Evidence Tree) -->
+            <Border Grid.Column="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto, Auto, *">
+                    
+                    <!-- Case Manager Pane -->
+                    <Border Grid.Row="0" BorderBrush="#2D2D37" BorderThickness="0,0,0,1" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="CASE MANAGER" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                            <TextBox PlaceholderText="Case Name" Text="{Binding CaseNameInput}" Padding="8,5" Background="#18181A" BorderBrush="#2D2D37" FontSize="12"/>
+                            <TextBox PlaceholderText="Investigator" Text="{Binding InvestigatorInput}" Padding="8,5" Background="#18181A" BorderBrush="#2D2D37" FontSize="12"/>
+                            <Button Content="Initialize / Load Case" Command="{Binding CreateNewCaseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#334155" FontSize="11" Padding="8,6"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Evidence Import Pane -->
+                    <Border Grid.Row="1" BorderBrush="#2D2D37" BorderThickness="0,0,0,1" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="IMPORT REGISTRY HIVE" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                            <TextBox PlaceholderText="Absolute Hive Path (e.g. C:\Windows\System32\config\SYSTEM)" Text="{Binding ImportFilePath}" Padding="8,5" Background="#18181A" BorderBrush="#2D2D37" FontSize="12"/>
+                            <TextBox PlaceholderText="Transaction Logs (comma-separated, optional)" Text="{Binding ImportLogsPathsInput}" Padding="8,5" Background="#18181A" BorderBrush="#2D2D37" FontSize="12"/>
+                            <Button Content="Import &amp; Parse Hive" Command="{Binding ImportEvidenceCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#2563EB" Foreground="White" FontSize="11" Padding="8,6"/>
+                            <TextBlock Text="{Binding SelectedEvidenceDetails}" Foreground="#94A3B8" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Registry Tree / Keys Pane -->
+                    <Grid Grid.Row="2" RowDefinitions="Auto, *">
+                        <Border Grid.Row="0" Background="#1A1A1E" Padding="12,6">
+                            <TextBlock Text="REGISTRY HIVE KEY EXPLORER" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                        </Border>
+                        <TreeView Grid.Row="1" ItemsSource="{Binding RootKeys}" SelectedItem="{Binding SelectedKey, Mode=TwoWay}" Padding="5">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding SubKeys}" x:DataType="local:RegistryTreeItem">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="📁" FontSize="12" VerticalAlignment="Center" Foreground="{Binding IsDeleted, Converter={x:Static local:DeletedColorConverter.FolderIconColor}}"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{Binding IsDeleted, Converter={x:Static local:DeletedColorConverter.TextColor}}"/>
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1" Background="#2D2D37" ResizeDirection="Columns"/>
+
+            <!-- Right Workspace (Content tabs) -->
+            <Border Grid.Column="2" Padding="12">
+                <TabControl>
+                    
+                    <!-- Dashboard -->
+                    <TabItem Header="Dashboard">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="20" Margin="10">
+                                <TextBlock Text="Investigation Dashboard" FontSize="20" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                
+                                <Grid ColumnDefinitions="*, 15, *, 15, *">
+                                    <Border Grid.Column="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="15">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="Total Timeline Events" FontSize="11" Foreground="#64748B" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding TimelineEvents.Count}" FontSize="28" FontWeight="Bold" Foreground="#3B82F6"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="15">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="Extracted Indicators (IOCs)" FontSize="11" Foreground="#64748B" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding ExtractedIocs.Count}" FontSize="28" FontWeight="Bold" Foreground="#EF4444"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="4" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="15">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="Bookmarked Findings" FontSize="11" Foreground="#64748B" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding Findings.Count}" FontSize="28" FontWeight="Bold" Foreground="#10B981"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Case Evidence List -->
+                                <Border Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="15">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="Case Evidence Log" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                        <ListBox ItemsSource="{Binding Evidences}" SelectedItem="{Binding SelectedEvidence, Mode=TwoWay}" Height="150" Background="#18181A" BorderBrush="#2D2D37">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:DataType="models:Evidence">
+                                                    <Grid ColumnDefinitions="Auto, *, Auto" Margin="5">
+                                                        <TextBlock Grid.Column="0" Text="💾" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="12" Foreground="#E2E8F0"/>
+                                                            <TextBlock Text="{Binding FilePath}" FontSize="10" Foreground="#64748B"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                                            <TextBlock Text="{Binding HiveType}" FontSize="10" Foreground="#3B82F6" HorizontalAlignment="Right"/>
+                                                            <TextBlock Text="{Binding MachineName}" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- IOC list -->
+                                <Border Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="15">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="Extracted Indicators of Compromise (IOCs)" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                        <DataGrid ItemsSource="{Binding ExtractedIocs}" AutoGenerateColumns="False" IsReadOnly="True" Height="250" GridLinesVisibility="All" BorderBrush="#2D2D37" RowBackground="#1A1A1E">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Type" Binding="{ReflectionBinding Type}" Width="120"/>
+                                                <DataGridTextColumn Header="Indicator Value" Binding="{ReflectionBinding Value}" Width="250"/>
+                                                <DataGridTextColumn Header="Registry Value Name" Binding="{ReflectionBinding ValueName}" Width="150"/>
+                                                <DataGridTextColumn Header="Registry Path" Binding="{ReflectionBinding RegistryPath}" Width="*"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Explorer / Values tab -->
+                    <TabItem Header="Registry Explorer">
+                        <Grid RowDefinitions="*, 5, 250">
+                            <!-- Values Table -->
+                            <Border Grid.Row="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                                <Grid RowDefinitions="Auto, *">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,10">
+                                        <TextBlock Grid.Column="0" Text="{Binding SelectedKey.Path, StringFormat='Key Path: {0}'}" FontSize="13" Foreground="#E2E8F0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        
+                                        <!-- Bookmark Button -->
+                                        <Button Grid.Column="1" Content="🔖 Bookmark Key" Command="{Binding AddBookmarkCommand}" Background="#047857" Foreground="White" FontSize="11" CornerRadius="4" Padding="8,4"/>
+                                    </Grid>
+                                    <DataGrid Grid.Row="1" ItemsSource="{Binding CurrentValues}" SelectedItem="{Binding SelectedValue, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Name" Binding="{ReflectionBinding Name}" Width="180"/>
+                                            <DataGridTextColumn Header="Type" Binding="{ReflectionBinding Type}" Width="120"/>
+                                            <DataGridTextColumn Header="Data" Binding="{ReflectionBinding DataAsString}" Width="*"/>
+                                            <DataGridCheckBoxColumn Header="Deleted" Binding="{ReflectionBinding IsDeleted}" Width="80"/>
+                                            <DataGridTextColumn Header="Offset" Binding="{ReflectionBinding Offset}" Width="100"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </Border>
+
+                            <GridSplitter Grid.Row="1" Background="#2D2D37" ResizeDirection="Rows"/>
+
+                            <!-- Hex Viewer & Properties -->
+                            <TabControl Grid.Row="2" Background="#1A1A1E">
+                                <TabItem Header="Hex Viewer">
+                                    <Border Background="#121214" CornerRadius="4" Padding="10">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock Text="{Binding HexDumpText}" FontFamily="Consolas" FontSize="12" Foreground="#4ADE80"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </TabItem>
+                                <TabItem Header="Properties Panel">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Spacing="10" Margin="10">
+                                            <TextBlock Text="{Binding SelectedKey.Name, StringFormat='Key Name: {0}'}" FontSize="13" Foreground="#F8FAFC"/>
+                                            <TextBlock Text="{Binding SelectedKey.Path, StringFormat='Path: {0}'}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Text="{Binding SelectedKey.LastWriteTime, StringFormat='Last Modified: {0}'}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Text="{Binding SelectedKey.Offset, StringFormat='Relative Offset: 0x{0:X}'}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Text="{Binding SelectedKey.SubKeyCount, StringFormat='Subkey Count: {0}'}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Text="{Binding SelectedKey.ValueCount, StringFormat='Values Count: {0}'}" FontSize="12" Foreground="#94A3B8"/>
+                                            <TextBlock Text="{Binding SelectedKey.IsDeleted, StringFormat='Is Deleted: {0}'}" FontSize="12" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Search Engine -->
+                    <TabItem Header="Search Engine">
+                        <Grid RowDefinitions="Auto, *">
+                            <Border Grid.Row="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <TextBox Grid.Column="0" PlaceholderText="Search keyword or filters (e.g. path:Run value:Chrome deleted:true)" Text="{Binding SearchText}" Height="35" VerticalAlignment="Center" Background="#18181A" BorderBrush="#2D2D37"/>
+                                    <Button Grid.Column="1" Content="Run FTS5 Search" Command="{Binding SearchCommand}" Height="35" Width="130" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Background="#2563EB" Foreground="White" FontWeight="Bold"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                                <Grid RowDefinitions="Auto, *">
+                                    <TextBlock Grid.Row="0" Text="{Binding SearchResultsCountText}" Foreground="#64748B" FontSize="11" Margin="0,0,0,8"/>
+                                    <DataGrid Grid.Row="1" ItemsSource="{Binding SearchResults}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Path" Binding="{ReflectionBinding Path}" Width="*"/>
+                                            <DataGridTextColumn Header="Value Name" Binding="{ReflectionBinding ValueName}" Width="150"/>
+                                            <DataGridTextColumn Header="Type" Binding="{ReflectionBinding ValueType}" Width="100"/>
+                                            <DataGridTextColumn Header="Data" Binding="{ReflectionBinding DataAsString}" Width="250"/>
+                                            <DataGridCheckBoxColumn Header="Deleted" Binding="{ReflectionBinding IsDeleted}" Width="80"/>
+                                            <DataGridTextColumn Header="Offset" Binding="{ReflectionBinding Offset}" Width="90"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Timeline -->
+                    <TabItem Header="Timeline">
+                        <Border Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                            <Grid RowDefinitions="Auto, *">
+                                <TextBlock Grid.Row="0" Text="Unified Forensic Timeline" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,10"/>
+                                <DataGrid Grid.Row="1" ItemsSource="{Binding TimelineEvents}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Timestamp (UTC)" Binding="{ReflectionBinding Timestamp}" Width="200"/>
+                                        <DataGridTextColumn Header="Type" Binding="{ReflectionBinding Type}" Width="100"/>
+                                        <DataGridTextColumn Header="Source" Binding="{ReflectionBinding Source}" Width="150"/>
+                                        <DataGridTextColumn Header="Description" Binding="{ReflectionBinding Description}" Width="*"/>
+                                        <DataGridTextColumn Header="Registry Path" Binding="{ReflectionBinding Path}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                    </TabItem>
+
+                    <!-- Artifacts Dashboard -->
+                    <TabItem Header="Artifacts">
+                        <TabControl Background="#1A1A1E">
+                            
+                            <!-- UserAssist -->
+                            <TabItem Header="UserAssist Execution">
+                                <DataGrid ItemsSource="{Binding UserAssistEntries}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Executable Path (ROT13 Decoded)" Binding="{ReflectionBinding Path}" Width="*"/>
+                                        <DataGridTextColumn Header="Run Count" Binding="{ReflectionBinding RunCount}" Width="100"/>
+                                        <DataGridTextColumn Header="Last Run Time (UTC)" Binding="{ReflectionBinding LastRun}" Width="220"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <!-- BAM -->
+                            <TabItem Header="BAM executions">
+                                <DataGrid ItemsSource="{Binding BamEntries}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Executable Path" Binding="{ReflectionBinding Path}" Width="*"/>
+                                        <DataGridTextColumn Header="Execution Time (UTC)" Binding="{ReflectionBinding ExecutionTime}" Width="220"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <!-- USBSTOR -->
+                            <TabItem Header="USB History">
+                                <DataGrid ItemsSource="{Binding UsbEntries}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Device Serial/ID" Binding="{ReflectionBinding DeviceId}" Width="200"/>
+                                        <DataGridTextColumn Header="Friendly Name" Binding="{ReflectionBinding FriendlyName}" Width="*"/>
+                                        <DataGridTextColumn Header="Last Connected (UTC)" Binding="{ReflectionBinding LastConnected}" Width="220"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <!-- Services -->
+                            <TabItem Header="Services">
+                                <DataGrid ItemsSource="{Binding ServiceEntries}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Service Name" Binding="{ReflectionBinding Name}" Width="180"/>
+                                        <DataGridTextColumn Header="Image Path" Binding="{ReflectionBinding ImagePath}" Width="300"/>
+                                        <DataGridTextColumn Header="Start Type" Binding="{ReflectionBinding StartType}" Width="120"/>
+                                        <DataGridTextColumn Header="Description" Binding="{ReflectionBinding Description}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <!-- Run persistence -->
+                            <TabItem Header="Run Keys (Persistence)">
+                                <DataGrid ItemsSource="{Binding RunEntries}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Program Name" Binding="{ReflectionBinding Name}" Width="150"/>
+                                        <DataGridTextColumn Header="Command Line Launch" Binding="{ReflectionBinding Command}" Width="*"/>
+                                        <DataGridTextColumn Header="Registry Path" Binding="{ReflectionBinding RegistryPath}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+                        </TabControl>
+                    </TabItem>
+
+                    <!-- Diff Engine -->
+                    <TabItem Header="Diff Engine">
+                        <Grid RowDefinitions="Auto, *">
+                            <Border Grid.Row="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*, 10, *, 10, Auto">
+                                    <ComboBox Grid.Column="0" ItemsSource="{Binding HivesListA}" SelectedItem="{Binding DiffHiveA}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:Evidence">
+                                                <TextBlock Text="{Binding FileName, StringFormat='Hive A: {0}'}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox Grid.Column="2" ItemsSource="{Binding HivesListB}" SelectedItem="{Binding DiffHiveB}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:Evidence">
+                                                <TextBlock Text="{Binding FileName, StringFormat='Hive B: {0}'}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="4" Content="Run Hive Comparison" Command="{Binding CompareHivesCommand}" Background="#0284C7" Foreground="White" FontWeight="Bold" Padding="15,8"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Row="1" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                                <DataGrid ItemsSource="{Binding DiffResults}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Change Type" Binding="{ReflectionBinding Type}" Width="130"/>
+                                        <DataGridTextColumn Header="Registry Path" Binding="{ReflectionBinding Path}" Width="*"/>
+                                        <DataGridTextColumn Header="Value Name" Binding="{ReflectionBinding ValueName}" Width="150"/>
+                                        <DataGridTextColumn Header="Data (Hive A)" Binding="{ReflectionBinding DataA}" Width="200"/>
+                                        <DataGridTextColumn Header="Data (Hive B)" Binding="{ReflectionBinding DataB}" Width="200"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Findings and Notes -->
+                    <TabItem Header="Findings &amp; Notes">
+                        <Grid ColumnDefinitions="*, 15, 400">
+                            
+                            <!-- Existing Bookmarks and Findings -->
+                            <Grid Grid.Column="0" RowDefinitions="*, *">
+                                
+                                <!-- Bookmarks -->
+                                <Border Grid.Row="0" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                    <Grid RowDefinitions="Auto, *">
+                                        <TextBlock Grid.Row="0" Text="Case Bookmarks" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,10"/>
+                                        <DataGrid Grid.Row="1" ItemsSource="{Binding Bookmarks}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Name" Binding="{ReflectionBinding Name}" Width="180"/>
+                                                <DataGridTextColumn Header="Path" Binding="{ReflectionBinding Path}" Width="*"/>
+                                                <DataGridTextColumn Header="Description" Binding="{ReflectionBinding Description}" Width="200"/>
+                                                <DataGridTextColumn Header="Created At" Binding="{ReflectionBinding CreatedAt}" Width="150"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Findings -->
+                                <Border Grid.Row="1" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                                    <Grid RowDefinitions="Auto, *">
+                                        <TextBlock Grid.Row="1" Text="Forensic Findings" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,10"/>
+                                        <DataGrid Grid.Row="1" ItemsSource="{Binding Findings}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="All" BorderBrush="#2D2D37">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Title" Binding="{ReflectionBinding Title}" Width="180"/>
+                                                <DataGridTextColumn Header="Severity" Binding="{ReflectionBinding Severity}" Width="90"/>
+                                                <DataGridTextColumn Header="Evidence" Binding="{ReflectionBinding Evidence}" Width="120"/>
+                                                <DataGridTextColumn Header="Registry Path" Binding="{ReflectionBinding RegistryPath}" Width="*"/>
+                                                <DataGridTextColumn Header="MITRE ATT&amp;CK" Binding="{ReflectionBinding MitreAttack}" Width="120"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Add Finding Form -->
+                            <Border Grid.Column="2" Background="#1E1E22" BorderBrush="#2D2D37" BorderThickness="1" CornerRadius="8" Padding="12">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="LOG FORENSIC FINDING" FontSize="13" FontWeight="Bold" Foreground="#94A3B8"/>
+                                        
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Title" FontSize="11" Foreground="#94A3B8"/>
+                                            <TextBox Text="{Binding FindingTitle}" Background="#18181A" BorderBrush="#2D2D37"/>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Severity" FontSize="11" Foreground="#94A3B8"/>
+                                            <ComboBox SelectedItem="{Binding FindingSeverity}" HorizontalAlignment="Stretch">
+                                                <x:String>Low</x:String>
+                                                <x:String>Medium</x:String>
+                                                <x:String>High</x:String>
+                                                <x:String>Critical</x:String>
+                                            </ComboBox>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Mitre ATT&amp;CK Tag (e.g. T1547.001)" FontSize="11" Foreground="#94A3B8"/>
+                                            <TextBox Text="{Binding FindingMitreAttack}" Background="#18181A" BorderBrush="#2D2D37"/>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Finding Description &amp; Summary" FontSize="11" Foreground="#94A3B8"/>
+                                            <TextBox Text="{Binding FindingDescription}" Height="120" TextWrapping="Wrap" AcceptsReturn="True" Background="#18181A" BorderBrush="#2D2D37"/>
+                                        </StackPanel>
+
+                                        <Button Content="Save Finding to Case File" Command="{Binding AddFindingCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Background="#10B981" Foreground="White" FontWeight="Bold" Padding="10,8" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

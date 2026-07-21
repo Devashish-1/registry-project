@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.0" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Registry.Core\Registry.Core.csproj" />
+    <ProjectReference Include="..\Registry.Database\Registry.Database.csproj" />
+    <ProjectReference Include="..\Registry.CaseManager\Registry.CaseManager.csproj" />
+    <ProjectReference Include="..\Registry.Parser\Registry.Parser.csproj" />
+    <ProjectReference Include="..\Registry.Search\Registry.Search.csproj" />
+    <ProjectReference Include="..\Registry.Timeline\Registry.Timeline.csproj" />
+    <ProjectReference Include="..\Registry.IOC\Registry.IOC.csproj" />
+    <ProjectReference Include="..\Registry.Analysis\Registry.Analysis.csproj" />
+    <ProjectReference Include="..\Registry.Reporting\Registry.Reporting.csproj" />
+  </ItemGroup>
+</Project>
